@@ -2,7 +2,7 @@
     import Icon from '@iconify/svelte'
     import TyperResult from './TyperResult.svelte';
     import ToolTip from './ToolTip.svelte';
-    import { onMount } from 'svelte';
+    import { onMount, tick } from 'svelte';
 
     let givenText = "SvelteKit provides a filesystem router, server-side rendering (SSR), code-splitting, and hot module replacement (HMR) out of the box. It's built on top of Svelte and Node.js, and is compatible with the vast ecosystem of Node libraries.";
 
@@ -14,6 +14,7 @@
     let accuracy = "00.00";
     let time = 120;
     let timeElapsed = 0;
+    let typingArea;
     let inputDisabled = true;
     let isCompleted = false;
     let isPaused = false;
@@ -82,15 +83,18 @@
         // calculate wpm
     }
 
-    // handle on click event of the resume button
-    function handleBtnClick () {
-        if (!isStarted && !isPaused) {
+    async function handleBtnClick () {
+        if (isStarted) {
+            isPaused = !isPaused;
+        } else {
             isStarted = true;
-            inputDisabled = false;
-            return;
         }
-        isPaused = !isPaused;
-        inputDisabled = !inputDisabled;
+        inputDisabled = isPaused;
+        if (!inputDisabled) {
+            // Wait for Svelte to enable the textarea before moving focus.
+            await tick();
+            typingArea.focus();
+        }
     }
 
     // time interval for the timer
@@ -213,7 +217,7 @@
             <h3 class="text-2xl font-bold mb-3">Write Here</h3>
             <h3 class="text-2xl font-medium mb-3">Time: {timeToString(time)}</h3>
         </div>
-        <textarea disabled={inputDisabled} on:input={handleOnchange} value={typedText} class="w-full rounded border-[#83A2FF]  outline outline-[#83A2FF] p-1" name="" id="" cols="40" rows="6" ></textarea>
+        <textarea bind:this={typingArea} disabled={inputDisabled} on:input={handleOnchange} value={typedText} class="w-full rounded border-[#83A2FF]  outline outline-[#83A2FF] p-1" name="" id="" cols="40" rows="6" ></textarea>
 
         <div class="w-full flex justify-between items-center">
             <h4 class="font-medium">Accuracy : {accuracy} %</h4>
